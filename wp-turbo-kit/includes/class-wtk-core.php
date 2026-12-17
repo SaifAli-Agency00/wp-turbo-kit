@@ -25,18 +25,19 @@ class WTK_Core {
         global $wpdb;
         $charset = $wpdb->get_charset_collate();
 
-        // Optimization log table
-        $wpdb->query( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}wtk_log (
-            id            BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-            attachment_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
-            file_name     VARCHAR(255)        NOT NULL DEFAULT '',
-            original_size BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
-            new_size      BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
-            status        TINYINT(1)          NOT NULL DEFAULT 1,
-            created_at    DATETIME            NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            KEY attachment_id (attachment_id)
-        ) $charset" );
+        // Optimization log table (dbDelta keeps it in step on upgrades)
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        dbDelta( "CREATE TABLE {$wpdb->prefix}wtk_log (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  attachment_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  file_name varchar(255) NOT NULL DEFAULT '',
+  original_size bigint(20) unsigned NOT NULL DEFAULT 0,
+  new_size bigint(20) unsigned NOT NULL DEFAULT 0,
+  status tinyint(1) NOT NULL DEFAULT 1,
+  created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY  (id),
+  KEY attachment_id (attachment_id)
+) $charset;" );
 
         // First-time: mark setup wizard needed
         if ( ! get_option( 'wtk_settings' ) ) {
@@ -84,7 +85,7 @@ class WTK_Core {
         $keep = 1000;
         $count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wtk_log" );
         if ( $count > $keep ) {
-            $wpdb->query( "DELETE FROM {$wpdb->prefix}wtk_log ORDER BY id ASC LIMIT " . ( $count - $keep ) );
+            $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}wtk_log ORDER BY id ASC LIMIT %d", $count - $keep ) );
         }
     }
 

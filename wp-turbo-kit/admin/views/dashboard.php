@@ -14,14 +14,14 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
             <span class="wtk-logo">⚡</span>
             <div>
                 <h1>WP Turbo Kit</h1>
-                <span class="wtk-version">v<?php echo WTK_VERSION ?> — Media Optimizer</span>
+                <span class="wtk-version">v<?php echo esc_html( WTK_VERSION ); ?> — Media Optimizer</span>
             </div>
         </div>
         <div class="wtk-topbar-right">
-            <span class="wtk-server-pill <?php echo $caps['imagick']?'green':($caps['gd']?'yellow':'red') ?>">
-                <?php echo $caps['imagick']?'⚡ Imagick':($caps['gd']?'✓ GD':'❌ No Library') ?>
+            <span class="wtk-server-pill <?php echo esc_attr( $caps['imagick'] ? 'green' : ( $caps['gd'] ? 'yellow' : 'red' ) ); ?>">
+                <?php echo esc_html( $caps['imagick'] ? '⚡ Imagick' : ( $caps['gd'] ? '✓ GD' : '❌ No Library' ) ); ?>
             </span>
-            <a href="<?php echo admin_url('admin.php?page=wp-turbo-kit&wtk_reset_wizard=1') ?>" class="wtk-topbar-link">Re-run Setup</a>
+            <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wp-turbo-kit&wtk_reset_wizard=1' ), 'wtk_reset_wizard' ) ); ?>" class="wtk-topbar-link">Re-run Setup</a>
         </div>
     </div>
 
@@ -30,7 +30,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
         <div class="wtk-stat-card" data-color="purple">
             <div class="wtk-stat-icon">🖼</div>
             <div class="wtk-stat-body">
-                <span class="wtk-stat-num" id="js-stat-total"><?php echo number_format($stats['total']) ?></span>
+                <span class="wtk-stat-num" id="js-stat-total"><?php echo esc_html( number_format_i18n( $stats['total'] ) ); ?></span>
                 <span class="wtk-stat-label">Images Optimized</span>
             </div>
             <div class="wtk-stat-ring"></div>
@@ -38,7 +38,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
         <div class="wtk-stat-card" data-color="green">
             <div class="wtk-stat-icon">💾</div>
             <div class="wtk-stat-body">
-                <span class="wtk-stat-num" id="js-stat-saved"><?php echo $stats['saved_f'] ?></span>
+                <span class="wtk-stat-num" id="js-stat-saved"><?php echo esc_html( $stats['saved_f'] ); ?></span>
                 <span class="wtk-stat-label">Space Saved</span>
             </div>
             <div class="wtk-stat-ring"></div>
@@ -46,7 +46,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
         <div class="wtk-stat-card" data-color="blue">
             <div class="wtk-stat-icon">⏳</div>
             <div class="wtk-stat-body">
-                <span class="wtk-stat-num" id="js-stat-pending"><?php echo number_format($stats['pending']) ?></span>
+                <span class="wtk-stat-num" id="js-stat-pending"><?php echo esc_html( number_format_i18n( $stats['pending'] ) ); ?></span>
                 <span class="wtk-stat-label">Images Pending</span>
             </div>
             <div class="wtk-stat-ring"></div>
@@ -54,7 +54,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
         <div class="wtk-stat-card" data-color="orange">
             <div class="wtk-stat-icon">⚙️</div>
             <div class="wtk-stat-body">
-                <span class="wtk-stat-num"><?php echo $s['quality'] ?>%</span>
+                <span class="wtk-stat-num"><?php echo esc_html( $s['quality'] ); ?>%</span>
                 <span class="wtk-stat-label">Current Quality</span>
             </div>
             <div class="wtk-stat-ring"></div>
@@ -71,7 +71,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
             <div class="wtk-panel" id="panel-bulk">
                 <div class="wtk-panel-head">
                     <h2><span class="wtk-panel-icon">🚀</span> Bulk Image Optimizer</h2>
-                    <span class="wtk-badge" id="js-pending-badge"><?php echo $stats['pending'] ?> pending</span>
+                    <span class="wtk-badge" id="js-pending-badge"><?php echo esc_html( $stats['pending'] ); ?> pending</span>
                 </div>
                 <div class="wtk-panel-body">
                     <?php if (!$caps['can_convert']): ?>
@@ -80,7 +80,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                     </div>
                     <?php else: ?>
 
-                    <p class="wtk-panel-desc">Converts all JPG/PNG images to WebP and compresses them under <strong><?php echo $s['max_kb'] ?>KB</strong>. Processes 5 images at a time to avoid timeouts.</p>
+                    <p class="wtk-panel-desc">Converts all JPG/PNG images to WebP and compresses them under <strong><?php echo esc_html( $s['max_kb'] ); ?>KB</strong>. Processes 5 images at a time to avoid timeouts.</p>
 
                     <!-- Progress -->
                     <div id="js-bulk-prog" style="display:none">
@@ -101,7 +101,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                         <button id="js-bulk-start" class="wtk-btn primary large">
                             <span class="btn-icon">🚀</span>
                             Start Optimization
-                            <span class="btn-sub" id="js-bulk-sub"><?php echo $stats['pending'] ?> images</span>
+                            <span class="btn-sub" id="js-bulk-sub"><?php echo esc_html( $stats['pending'] ); ?> images</span>
                         </button>
                         <button id="js-bulk-stop" class="wtk-btn ghost" style="display:none">
                             ⏹ Stop
@@ -173,12 +173,12 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                             $sv  = max(0,(int)$row->original_size-(int)$row->new_size);
                             $pct = $row->original_size>0 ? round($sv/$row->original_size*100,1):0;
                         ?>
-                        <tr class="<?php echo $row->status?'':'wtk-log-skip' ?>">
+                        <tr class="<?php echo esc_attr( $row->status ? '' : 'wtk-log-skip' ); ?>">
                             <td class="wtk-log-file" title="<?php echo esc_attr($row->file_name) ?>"><?php echo esc_html($row->file_name) ?></td>
-                            <td><?php echo WTK_Core::fmt_bytes($row->original_size) ?></td>
-                            <td><?php echo WTK_Core::fmt_bytes($row->new_size) ?></td>
-                            <td><span class="wtk-log-saved">-<?php echo $pct ?>%</span> <?php echo WTK_Core::fmt_bytes($sv) ?></td>
-                            <td class="wtk-log-date"><?php echo esc_html(date('M j, g:i a',strtotime($row->created_at))) ?></td>
+                            <td><?php echo esc_html( WTK_Core::fmt_bytes( $row->original_size ) ); ?></td>
+                            <td><?php echo esc_html( WTK_Core::fmt_bytes( $row->new_size ) ); ?></td>
+                            <td><span class="wtk-log-saved">-<?php echo esc_html( $pct ); ?>%</span> <?php echo esc_html( WTK_Core::fmt_bytes( $sv ) ); ?></td>
+                            <td class="wtk-log-date"><?php echo esc_html( wp_date( 'M j, g:i a', strtotime( $row->created_at ) ) ); ?></td>
                         </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -203,8 +203,8 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                     <div class="wtk-field">
                         <label>Image Quality</label>
                         <div class="wtk-range-wrap">
-                            <input type="range" name="quality" min="30" max="95" value="<?php echo $s['quality'] ?>" id="js-quality">
-                            <span id="js-q-display"><?php echo $s['quality'] ?>%</span>
+                            <input type="range" name="quality" min="30" max="95" value="<?php echo esc_html( $s['quality'] ); ?>" id="js-quality">
+                            <span id="js-q-display"><?php echo esc_html( $s['quality'] ); ?>%</span>
                         </div>
                         <p class="wtk-field-hint">75–85 recommended</p>
                     </div>
@@ -212,7 +212,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                     <div class="wtk-field">
                         <label>Max File Size</label>
                         <div class="wtk-input-group">
-                            <input type="number" name="max_kb" min="10" max="500" value="<?php echo $s['max_kb'] ?>">
+                            <input type="number" name="max_kb" min="10" max="500" value="<?php echo esc_html( $s['max_kb'] ); ?>">
                             <span>KB</span>
                         </div>
                         <p class="wtk-field-hint">Quality reduces until file fits</p>
@@ -221,7 +221,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                     <div class="wtk-field">
                         <label>Skip Files Under</label>
                         <div class="wtk-input-group">
-                            <input type="number" name="skip_small" min="0" max="100" value="<?php echo $s['skip_small'] ?? 10 ?>">
+                            <input type="number" name="skip_small" min="0" max="100" value="<?php echo esc_attr( $s['skip_small'] ?? 10 ); ?>">
                             <span>KB</span>
                         </div>
                         <p class="wtk-field-hint">Tiny images not worth converting</p>
@@ -235,7 +235,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                             <p>New uploads auto-convert to WebP</p>
                         </div>
                         <label class="wtk-toggle">
-                            <input type="checkbox" name="auto_webp" <?php echo !empty($s['auto_webp'])?'checked':'' ?>>
+                            <input type="checkbox" name="auto_webp" <?php checked( ! empty( $s['auto_webp'] ) ); ?>>
                             <span class="wtk-toggle-slider"></span>
                         </label>
                     </div>
@@ -246,7 +246,7 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                             <p>Also convert all registered sizes</p>
                         </div>
                         <label class="wtk-toggle">
-                            <input type="checkbox" name="convert_thumbs" <?php echo !empty($s['convert_thumbs'])?'checked':'' ?>>
+                            <input type="checkbox" name="convert_thumbs" <?php checked( ! empty( $s['convert_thumbs'] ) ); ?>>
                             <span class="wtk-toggle-slider"></span>
                         </label>
                     </div>
@@ -254,10 +254,10 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                     <div class="wtk-toggle-row">
                         <div>
                             <strong>Keep Originals</strong>
-                            <p>Keep JPG/PNG alongside WebP</p>
+                            <p>Keep JPG/PNG alongside WebP. If off, the old JPG/PNG files are deleted, so images already placed in posts by their old link will break.</p>
                         </div>
                         <label class="wtk-toggle">
-                            <input type="checkbox" name="keep_original" <?php echo !empty($s['keep_original'])?'checked':'' ?>>
+                            <input type="checkbox" name="keep_original" <?php checked( ! empty( $s['keep_original'] ) ); ?>>
                             <span class="wtk-toggle-slider"></span>
                         </label>
                     </div>
@@ -277,25 +277,25 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
                 </div>
                 <div class="wtk-panel-body">
                     <div class="wtk-server-list">
-                        <div class="wtk-server-item <?php echo $caps['imagick']?'ok':'na' ?>">
-                            <span><?php echo $caps['imagick']?'✅':'—' ?> Imagick</span>
-                            <span><?php echo $caps['imagick']?'Active':'Not installed' ?></span>
+                        <div class="wtk-server-item <?php echo esc_attr( $caps['imagick'] ? 'ok' : 'na' ); ?>">
+                            <span><?php echo esc_html( $caps['imagick'] ? '✅' : '—' ); ?> Imagick</span>
+                            <span><?php echo esc_html( $caps['imagick'] ? 'Active' : 'Not installed' ); ?></span>
                         </div>
-                        <div class="wtk-server-item <?php echo $caps['gd']?'ok':'fail' ?>">
-                            <span><?php echo $caps['gd']?'✅':'❌' ?> GD + WebP</span>
-                            <span><?php echo $caps['gd']?'Active':'Not available' ?></span>
+                        <div class="wtk-server-item <?php echo esc_attr( $caps['gd'] ? 'ok' : 'fail' ); ?>">
+                            <span><?php echo esc_html( $caps['gd'] ? '✅' : '❌' ); ?> GD + WebP</span>
+                            <span><?php echo esc_html( $caps['gd'] ? 'Active' : 'Not available' ); ?></span>
                         </div>
                         <div class="wtk-server-item ok">
                             <span>🐘 PHP</span>
-                            <span><?php echo $caps['php'] ?></span>
+                            <span><?php echo esc_html( $caps['php'] ); ?></span>
                         </div>
                         <div class="wtk-server-item ok">
                             <span>💾 Memory</span>
-                            <span><?php echo $caps['memory'] ?></span>
+                            <span><?php echo esc_html( $caps['memory'] ); ?></span>
                         </div>
                         <div class="wtk-server-item ok">
                             <span>⏱ Max Exec</span>
-                            <span><?php echo $caps['max_exec'] ?>s</span>
+                            <span><?php echo esc_html( $caps['max_exec'] ); ?>s</span>
                         </div>
                     </div>
                 </div>
@@ -305,12 +305,3 @@ $logs  = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}wtk_log ORDER BY creat
     </div><!-- .wtk-grid -->
 
 </div><!-- .wtk-wrap -->
-
-<?php
-// Allow wizard reset
-if (isset($_GET['wtk_reset_wizard'])) {
-    update_option('wtk_wizard_done',0);
-    wp_redirect(admin_url('admin.php?page=wp-turbo-kit'));
-    exit;
-}
-?>

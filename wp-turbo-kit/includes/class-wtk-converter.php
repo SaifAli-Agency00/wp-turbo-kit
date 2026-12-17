@@ -37,13 +37,13 @@ class WTK_Converter {
 
         // If WebP ended up larger — discard it
         if ($new >= $orig) {
-            @unlink($out);
+            wp_delete_file($out);
             return ['ok'=>false,'error'=>'WebP larger than original'];
         }
 
         // Delete original if not keeping
         if ( empty($s['keep_original']) && $out !== $path ) {
-            @unlink($path);
+            wp_delete_file($path);
         }
 
         return [
@@ -73,7 +73,7 @@ class WTK_Converter {
                 $q -= 5;
             } while ($q >= 30);
 
-            $ok = (bool) file_put_contents($dest,$blob);
+            $ok = (bool) file_put_contents($dest,$blob); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writes into uploads dir during image processing.
             $im->destroy();
             return $ok;
         } catch (Exception $e) { return false; }
@@ -112,7 +112,7 @@ class WTK_Converter {
         } while ($q>=30);
 
         imagedestroy($im);
-        return $blob ? (bool)file_put_contents($dest,$blob) : false;
+        return $blob ? (bool)file_put_contents($dest,$blob) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writes into uploads dir during image processing.
     }
 
     /* ── On Upload hook ───────────────────────────────────────────── */

@@ -75,8 +75,8 @@ if ($('#wtk-wizard').length) {
         }, function(res){
             if (res && res.success) {
                 $('#wiz-recap').html(
-                    '<div class="wtk-wiz-recap-row"><span>Image Quality</span><span>'+$('#wiz-quality').val()+'%</span></div>'+
-                    '<div class="wtk-wiz-recap-row"><span>Max File Size</span><span>'+$('#wiz-maxkb').val()+' KB</span></div>'+
+                    '<div class="wtk-wiz-recap-row"><span>Image Quality</span><span>'+esc($('#wiz-quality').val())+'%</span></div>'+
+                    '<div class="wtk-wiz-recap-row"><span>Max File Size</span><span>'+esc($('#wiz-maxkb').val())+' KB</span></div>'+
                     '<div class="wtk-wiz-recap-row"><span>Auto-Convert Uploads</span><span>'+($('#wiz-auto').prop('checked')?'✅ On':'❌ Off')+'</span></div>'+
                     '<div class="wtk-wiz-recap-row"><span>Keep Originals</span><span>'+($('#wiz-keep').prop('checked')?'✅ On':'❌ Off')+'</span></div>'
                 );
@@ -226,9 +226,13 @@ function bulkFinish(stopped) {
     }
 }
 
+function esc(v) {
+    return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});
+}
+
 function addLog(msg,type) {
     var cls = type==='ok'?'wtk-log-ok':(type==='skip'?'wtk-log-skip':'wtk-log-fail');
-    $('#js-bulk-log').prepend('<span class="'+cls+'">'+msg+'</span>');
+    $('#js-bulk-log').prepend($('<span>').addClass(cls).text(msg));
 }
 
 function showAlert(target, msg, type) {
@@ -277,18 +281,18 @@ function renderUnused(data) {
         return;
     }
 
-    $info.html('⚠️ Found <strong>'+data.count+'</strong> unused image'+(data.count>1?'s':'')+' taking up <strong>'+data.size+'</strong> of disk space.');
+    $info.html('⚠️ Found <strong>'+parseInt(data.count,10)+'</strong> unused image'+(data.count>1?'s':'')+' taking up <strong>'+esc(data.size)+'</strong> of disk space.');
 
     var html='';
     data.images.forEach(function(img){
-        html+='<div class="wtk-img-card" data-id="'+img.id+'">'
-            +'<input type="checkbox" class="wtk-img-cb" data-id="'+img.id+'">'
+        html+='<div class="wtk-img-card" data-id="'+parseInt(img.id,10)+'">'
+            +'<input type="checkbox" class="wtk-img-cb" data-id="'+parseInt(img.id,10)+'">'
             +(img.thumb
-                ?'<img class="wtk-img-thumb" src="'+img.thumb+'" loading="lazy" onerror="this.parentNode.querySelector(\'.wtk-img-thumb\').outerHTML=\'<div class=\\\"wtk-img-placeholder\\\">🖼️</div>\'">'
+                ?'<img class="wtk-img-thumb" src="'+esc(img.thumb)+'" loading="lazy" onerror="this.parentNode.querySelector(\'.wtk-img-thumb\').outerHTML=\'<div class=\\\"wtk-img-placeholder\\\">🖼️</div>\'">'
                 :'<div class="wtk-img-placeholder">🖼️</div>')
             +'<div class="wtk-img-info">'
-            +'<span class="wtk-img-name" title="'+img.file+'">'+img.file+'</span>'
-            +'<span class="wtk-img-size">'+img.size+'</span>'
+            +'<span class="wtk-img-name" title="'+esc(img.file)+'">'+esc(img.file)+'</span>'
+            +'<span class="wtk-img-size">'+esc(img.size)+'</span>'
             +'</div></div>';
     });
     $grid.html(html);

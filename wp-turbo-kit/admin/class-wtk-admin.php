@@ -6,6 +6,7 @@ class WTK_Admin {
     public function __construct() {
         add_action( 'admin_menu',            [ $this, 'menu' ] );
         add_action( 'admin_enqueue_scripts', [ $this, 'assets' ] );
+        add_action( 'admin_init',            [ $this, 'maybe_reset_wizard' ] );
         WTK_Ajax::register();
     }
 
@@ -33,6 +34,23 @@ class WTK_Admin {
             'wizard'  => (int) get_option('wtk_wizard_done',0),
             'settings'=> WTK_Core::get(),
         ]);
+    }
+
+    /**
+     * "Re-run Setup" link: needs a valid nonce and admin rights,
+     * and runs before any output so the redirect works.
+     */
+    public function maybe_reset_wizard() {
+        if ( empty( $_GET['wtk_reset_wizard'] ) || empty( $_GET['page'] ) || 'wp-turbo-kit' !== $_GET['page'] ) {
+            return;
+        }
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+        check_admin_referer( 'wtk_reset_wizard' );
+        update_option( 'wtk_wizard_done', 0 );
+        wp_safe_redirect( admin_url( 'admin.php?page=wp-turbo-kit' ) );
+        exit;
     }
 
     public function render() {

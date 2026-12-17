@@ -23,6 +23,17 @@ class WTK_Ajax {
         if (!current_user_can('manage_options')) wp_die('Unauthorized',403);
     }
 
+    /* Read POST values only after check() has verified the nonce. */
+    private static function post_int( $key, $default ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in self::check().
+        return isset( $_POST[ $key ] ) ? (int) sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : (int) $default;
+    }
+
+    private static function post_flag( $key ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in self::check().
+        return ! empty( $_POST[ $key ] ) ? 1 : 0;
+    }
+
     /* ── Bulk process 5 images ────────────────────────────────────── */
     public static function bulk() {
         self::check();
@@ -135,7 +146,8 @@ class WTK_Ajax {
     /* ── Delete unused ────────────────────────────────────────────── */
     public static function delete_unused() {
         self::check();
-        $ids  = isset($_POST['ids']) ? array_map('intval',(array)$_POST['ids']) : [];
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in self::check(); values cast to int.
+        $ids  = isset($_POST['ids']) ? array_map('absint',(array) wp_unslash($_POST['ids'])) : [];
         $del  = []; $fail = [];
         foreach ($ids as $id) {
             if ($id>0 && wp_delete_attachment($id,true)) $del[]=$id;
@@ -148,12 +160,12 @@ class WTK_Ajax {
     public static function save_settings() {
         self::check();
         $new = [
-            'auto_webp'      => !empty($_POST['auto_webp'])      ? 1:0,
-            'quality'        => min(95,max(30,(int)($_POST['quality']??82))),
-            'max_kb'         => min(500,max(10,(int)($_POST['max_kb']??100))),
-            'keep_original'  => !empty($_POST['keep_original'])  ? 1:0,
-            'convert_thumbs' => !empty($_POST['convert_thumbs']) ? 1:0,
-            'skip_small'     => min(100,max(0,(int)($_POST['skip_small']??10))),
+            'auto_webp'      => self::post_flag('auto_webp'),
+            'quality'        => min(95,max(30,self::post_int('quality',82))),
+            'max_kb'         => min(500,max(10,self::post_int('max_kb',100))),
+            'keep_original'  => self::post_flag('keep_original'),
+            'convert_thumbs' => self::post_flag('convert_thumbs'),
+            'skip_small'     => min(100,max(0,self::post_int('skip_small',10))),
         ];
         update_option('wtk_settings',$new);
         wp_send_json_success(['settings'=>$new,'msg'=>'Settings saved!']);
@@ -177,10 +189,10 @@ class WTK_Ajax {
     public static function wizard_save() {
         self::check();
         $new = [
-            'quality'       => min(95,max(30,(int)($_POST['quality']??82))),
-            'max_kb'        => min(500,max(10,(int)($_POST['max_kb']??100))),
-            'keep_original' => !empty($_POST['keep_original']) ? 1:0,
-            'auto_webp'     => !empty($_POST['auto_webp'])     ? 1:0,
+            'quality'       => min(95,max(30,self::post_int('quality',82))),
+            'max_kb'        => min(500,max(10,self::post_int('max_kb',100))),
+            'keep_original' => self::post_flag('keep_original'),
+            'auto_webp'     => self::post_flag('auto_webp'),
             'convert_thumbs'=> 1,
             'skip_small'    => 10,
         ];
