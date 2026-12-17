@@ -1,7 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WTK_Converter {
+class TKMO_Converter {
 
     /* ── Main convert function ────────────────────────────────────── */
     public static function convert( $path ) {
@@ -13,7 +13,7 @@ class WTK_Converter {
         $skip = ['svg','gif','ico','bmp']; // skip these
         if ( in_array($ext,$skip) ) return ['ok'=>false,'error'=>'Skipped type'];
 
-        $s       = WTK_Core::get();
+        $s       = TKMO_Core::get();
         $quality = (int)($s['quality'] ?? 82);
         $max     = (int)($s['max_kb']  ?? 100) * 1024;
         $orig    = filesize($path);
@@ -128,7 +128,7 @@ class WTK_Converter {
         if (!$r['ok']) return $meta;
 
         // Convert thumbnail sizes
-        $s = WTK_Core::get();
+        $s = TKMO_Core::get();
         if (!empty($s['convert_thumbs']) && !empty($meta['sizes'])) {
             $dir = dirname($file);
             foreach ($meta['sizes'] as $sz => $data) {
@@ -151,9 +151,9 @@ class WTK_Converter {
             wp_update_post(['ID'=>$id,'post_mime_type'=>'image/webp']);
         }
 
-        update_post_meta($id,'_wtk_done',1);
-        update_post_meta($id,'_wtk_saved',$r['saving']);
-        WTK_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
+        update_post_meta($id,'_tkmo_done',1);
+        update_post_meta($id,'_tkmo_saved',$r['saving']);
+        TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $meta;
     }
 
@@ -161,19 +161,19 @@ class WTK_Converter {
     public static function process_one($id) {
         $file = get_attached_file($id);
         if (!$file||!file_exists($file)) {
-            update_post_meta($id,'_wtk_done',1);
+            update_post_meta($id,'_tkmo_done',1);
             return ['ok'=>false,'error'=>'File not found on disk'];
         }
 
         $r = self::convert($file);
         if (!$r['ok']) {
-            update_post_meta($id,'_wtk_done',1);
+            update_post_meta($id,'_tkmo_done',1);
             return $r;
         }
 
         // Update meta + thumbnails
         $meta = wp_get_attachment_metadata($id);
-        $s    = WTK_Core::get();
+        $s    = TKMO_Core::get();
         if (!empty($s['convert_thumbs'])&&!empty($meta['sizes'])) {
             $dir = dirname($file);
             foreach ($meta['sizes'] as $sz => $data) {
@@ -194,9 +194,9 @@ class WTK_Converter {
             wp_update_post(['ID'=>$id,'post_mime_type'=>'image/webp']);
         }
 
-        update_post_meta($id,'_wtk_done',1);
-        update_post_meta($id,'_wtk_saved',$r['saving']);
-        WTK_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
+        update_post_meta($id,'_tkmo_done',1);
+        update_post_meta($id,'_tkmo_saved',$r['saving']);
+        TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $r;
     }
 }

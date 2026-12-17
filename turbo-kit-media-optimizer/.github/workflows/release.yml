@@ -24,8 +24,8 @@ jobs:
       # 3. Update version number in plugin files
       - name: Update version in PHP file
         run: |
-          sed -i "s/Version:           .*/Version:           ${{ steps.version.outputs.VERSION }}/" wp-turbo-kit.php
-          sed -i "s/define( 'WTK_VERSION', '.*' );/define( 'WTK_VERSION', '${{ steps.version.outputs.VERSION }}' );/" wp-turbo-kit.php
+          sed -i "s/Version:           .*/Version:           ${{ steps.version.outputs.VERSION }}/" turbo-kit-media-optimizer.php
+          sed -i "s/define( 'TKMO_VERSION', '.*' );/define( 'TKMO_VERSION', '${{ steps.version.outputs.VERSION }}' );/" turbo-kit-media-optimizer.php
 
       - name: Update version in readme.txt
         run: |
@@ -35,7 +35,7 @@ jobs:
       - name: Build ZIP
         run: |
           mkdir -p build
-          zip -r build/wp-turbo-kit.zip . \
+          zip -r build/turbo-kit-media-optimizer.zip . \
             --exclude "*.git*" \
             --exclude ".github/*" \
             --exclude "build/*" \
@@ -51,19 +51,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: "WP Turbo Kit v${{ steps.version.outputs.VERSION }}"
+          name: "Turbo Kit v${{ steps.version.outputs.VERSION }}"
           body: |
             ## What's New in v${{ steps.version.outputs.VERSION }}
 
             See the commit history for full details.
 
             ### Installation
-            Download `wp-turbo-kit.zip` below and upload via **Plugins → Add New → Upload Plugin**.
+            Download `turbo-kit-media-optimizer.zip` below and upload via **Plugins → Add New → Upload Plugin**.
 
             ### Auto-Update
-            If you already have WP Turbo Kit installed, WordPress will notify you of this update automatically within 12 hours.
+            If you already have Turbo Kit installed, WordPress will notify you of this update automatically within 12 hours.
           files: |
-            build/wp-turbo-kit.zip
+            build/turbo-kit-media-optimizer.zip
           draft: false
           prerelease: false
         env:

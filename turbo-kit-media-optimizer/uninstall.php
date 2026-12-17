@@ -10,13 +10,13 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 global $wpdb;
 
-delete_option( 'wtk_settings' );
-delete_option( 'wtk_wizard_done' );
-delete_option( 'wtk_version' );
+delete_option( 'tkmo_settings' );
+delete_option( 'tkmo_wizard_done' );
+delete_option( 'tkmo_version' );
 
-wp_clear_scheduled_hook( 'wtk_cleanup' );
+wp_clear_scheduled_hook( 'tkmo_cleanup' );
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery
-$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wtk_log" );
-$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ('_wtk_done','_wtk_saved')" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tkmo_log" );
+$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ('_tkmo_done','_tkmo_saved')" );
 // phpcs:enable

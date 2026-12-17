@@ -1,16 +1,16 @@
-/* global jQuery, WTK */
+/* global jQuery, TKMO */
 (function($){
 'use strict';
 
-var ajax  = WTK.ajax;
-var nonce = WTK.nonce;
+var ajax  = TKMO.ajax;
+var nonce = TKMO.nonce;
 
 /* ═══════════════════════════════════════════════════════════
    SETUP WIZARD
 ═══════════════════════════════════════════════════════════ */
-if ($('#wtk-wizard').length) {
+if ($('#tkmo-wizard').length) {
 
-    var caps = WTK.caps;
+    var caps = TKMO.caps;
 
     // Run checks with animation
     function runChecks() {
@@ -46,9 +46,9 @@ if ($('#wtk-wizard').length) {
 
     // Step navigation
     function goStep(n) {
-        $('.wtk-wiz-panel').removeClass('active');
+        $('.tkmo-wiz-panel').removeClass('active');
         $('#wiz-step-'+n).addClass('active');
-        $('.wtk-wiz-step').each(function(){
+        $('.tkmo-wiz-step').each(function(){
             var s = parseInt($(this).data('step'));
             $(this).removeClass('active done');
             if (s === n) $(this).addClass('active');
@@ -66,7 +66,7 @@ if ($('#wtk-wizard').length) {
     $('#wiz-next-2').on('click', function(){
         var $btn = $(this).prop('disabled',true).text('Saving…');
         $.post(ajax, {
-            action:       'wtk_wizard_save',
+            action:       'tkmo_wizard_save',
             nonce:        nonce,
             quality:      $('#wiz-quality').val(),
             max_kb:       $('#wiz-maxkb').val(),
@@ -75,10 +75,10 @@ if ($('#wtk-wizard').length) {
         }, function(res){
             if (res && res.success) {
                 $('#wiz-recap').html(
-                    '<div class="wtk-wiz-recap-row"><span>Image Quality</span><span>'+esc($('#wiz-quality').val())+'%</span></div>'+
-                    '<div class="wtk-wiz-recap-row"><span>Max File Size</span><span>'+esc($('#wiz-maxkb').val())+' KB</span></div>'+
-                    '<div class="wtk-wiz-recap-row"><span>Auto-Convert Uploads</span><span>'+($('#wiz-auto').prop('checked')?'✅ On':'❌ Off')+'</span></div>'+
-                    '<div class="wtk-wiz-recap-row"><span>Keep Originals</span><span>'+($('#wiz-keep').prop('checked')?'✅ On':'❌ Off')+'</span></div>'
+                    '<div class="tkmo-wiz-recap-row"><span>Image Quality</span><span>'+esc($('#wiz-quality').val())+'%</span></div>'+
+                    '<div class="tkmo-wiz-recap-row"><span>Max File Size</span><span>'+esc($('#wiz-maxkb').val())+' KB</span></div>'+
+                    '<div class="tkmo-wiz-recap-row"><span>Auto-Convert Uploads</span><span>'+($('#wiz-auto').prop('checked')?'✅ On':'❌ Off')+'</span></div>'+
+                    '<div class="tkmo-wiz-recap-row"><span>Keep Originals</span><span>'+($('#wiz-keep').prop('checked')?'✅ On':'❌ Off')+'</span></div>'
                 );
                 goStep(3);
             } else {
@@ -100,11 +100,11 @@ if ($('#wtk-wizard').length) {
 /* ═══════════════════════════════════════════════════════════
    DASHBOARD
 ═══════════════════════════════════════════════════════════ */
-if (!$('#wtk-app').length) return;
+if (!$('#tkmo-app').length) return;
 
 /* ── Live stats refresh ───────────────────────────────────── */
 function refreshStats() {
-    $.post(ajax, {action:'wtk_get_stats',nonce:nonce}, function(res){
+    $.post(ajax, {action:'tkmo_get_stats',nonce:nonce}, function(res){
         if (!res||!res.success) return;
         var d = res.data;
         $('#js-stat-total').text(numFmt(d.total));
@@ -129,7 +129,7 @@ function fmtBytes(b) {
 ═══════════════════════════════════════════════════════════ */
 var bulkStop    = false;
 var bulkDone    = 0;
-var bulkTotal   = parseInt(WTK.stats.pending) || 0;
+var bulkTotal   = parseInt(TKMO.stats.pending) || 0;
 var bulkRemain  = bulkTotal;
 
 $('#js-bulk-start').on('click', function(){
@@ -159,8 +159,8 @@ $('#js-bulk-stop').on('click', function(){
 $('#js-bulk-reset').on('click', function(){
     if (!confirm('This will reset optimization status so all images will be re-processed. Continue?')) return;
     var $btn=$(this).prop('disabled',true).text('Resetting…');
-    // Delete all _wtk_done meta
-    $.post(ajax,{action:'wtk_reset_bulk',nonce:nonce},function(res){
+    // Delete all _tkmo_done meta
+    $.post(ajax,{action:'tkmo_reset_bulk',nonce:nonce},function(res){
         $btn.prop('disabled',false).text('↺ Reset All');
         if(res&&res.success){ refreshStats(); showAlert('#js-bulk-done','Reset done — you can now re-optimize all images.','success'); }
     }).fail(function(){ $btn.prop('disabled',false).text('↺ Reset All'); });
@@ -169,7 +169,7 @@ $('#js-bulk-reset').on('click', function(){
 function runBulk() {
     if (bulkStop) return;
 
-    $.post(ajax, {action:'wtk_bulk',nonce:nonce}, function(res){
+    $.post(ajax, {action:'tkmo_bulk',nonce:nonce}, function(res){
         if (!res||!res.success) {
             addLog('❌ Server error. Stopping.', 'fail');
             bulkFinish(true); return;
@@ -217,7 +217,7 @@ function bulkFinish(stopped) {
         $('#js-prog-txt').text('All done!');
         $('#js-prog-pct').text('100%');
         $('#js-bulk-done').html(
-            '<div class="wtk-done-box">'+
+            '<div class="tkmo-done-box">'+
             '<strong>🎉 Bulk optimization complete!</strong>'+
             '<span>'+numFmt(bulkDone)+' images processed</span>'+
             '</div>'
@@ -231,12 +231,12 @@ function esc(v) {
 }
 
 function addLog(msg,type) {
-    var cls = type==='ok'?'wtk-log-ok':(type==='skip'?'wtk-log-skip':'wtk-log-fail');
+    var cls = type==='ok'?'tkmo-log-ok':(type==='skip'?'tkmo-log-skip':'tkmo-log-fail');
     $('#js-bulk-log').prepend($('<span>').addClass(cls).text(msg));
 }
 
 function showAlert(target, msg, type) {
-    $(target).html('<div class="wtk-alert '+type+'">'+msg+'</div>');
+    $(target).html('<div class="tkmo-alert '+type+'">'+msg+'</div>');
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -250,7 +250,7 @@ $('#js-scan-btn').on('click', function(){
     $('#js-unused-result').hide();
     unusedImages=[];
 
-    $.post(ajax,{action:'wtk_scan_unused',nonce:nonce},function(res){
+    $.post(ajax,{action:'tkmo_scan_unused',nonce:nonce},function(res){
         $btn.prop('disabled',false).html('<span class="btn-icon">🔍</span> Scan for Unused Images');
         $('#js-scan-loading').hide();
 
@@ -276,7 +276,7 @@ function renderUnused(data) {
 
     if (data.count===0) {
         $info.html('');
-        $grid.html('<div class="wtk-no-unused">✅ No unused images found! Your media library is clean.</div>');
+        $grid.html('<div class="tkmo-no-unused">✅ No unused images found! Your media library is clean.</div>');
         $actions.hide();
         return;
     }
@@ -285,14 +285,14 @@ function renderUnused(data) {
 
     var html='';
     data.images.forEach(function(img){
-        html+='<div class="wtk-img-card" data-id="'+parseInt(img.id,10)+'">'
-            +'<input type="checkbox" class="wtk-img-cb" data-id="'+parseInt(img.id,10)+'">'
+        html+='<div class="tkmo-img-card" data-id="'+parseInt(img.id,10)+'">'
+            +'<input type="checkbox" class="tkmo-img-cb" data-id="'+parseInt(img.id,10)+'">'
             +(img.thumb
-                ?'<img class="wtk-img-thumb" src="'+esc(img.thumb)+'" loading="lazy" onerror="this.parentNode.querySelector(\'.wtk-img-thumb\').outerHTML=\'<div class=\\\"wtk-img-placeholder\\\">🖼️</div>\'">'
-                :'<div class="wtk-img-placeholder">🖼️</div>')
-            +'<div class="wtk-img-info">'
-            +'<span class="wtk-img-name" title="'+esc(img.file)+'">'+esc(img.file)+'</span>'
-            +'<span class="wtk-img-size">'+esc(img.size)+'</span>'
+                ?'<img class="tkmo-img-thumb" src="'+esc(img.thumb)+'" loading="lazy" onerror="this.parentNode.querySelector(\'.tkmo-img-thumb\').outerHTML=\'<div class=\\\"tkmo-img-placeholder\\\">🖼️</div>\'">'
+                :'<div class="tkmo-img-placeholder">🖼️</div>')
+            +'<div class="tkmo-img-info">'
+            +'<span class="tkmo-img-name" title="'+esc(img.file)+'">'+esc(img.file)+'</span>'
+            +'<span class="tkmo-img-size">'+esc(img.size)+'</span>'
             +'</div></div>';
     });
     $grid.html(html);
@@ -301,33 +301,33 @@ function renderUnused(data) {
 }
 
 // Card click = toggle
-$(document).on('click','.wtk-img-card',function(e){
-    if($(e.target).hasClass('wtk-img-cb'))return;
-    var $cb=$(this).find('.wtk-img-cb');
+$(document).on('click','.tkmo-img-card',function(e){
+    if($(e.target).hasClass('tkmo-img-cb'))return;
+    var $cb=$(this).find('.tkmo-img-cb');
     $cb.prop('checked',!$cb.prop('checked'));
     $(this).toggleClass('selected',$cb.prop('checked'));
     updateSelCount();
 });
-$(document).on('change','.wtk-img-cb',function(){
-    $(this).closest('.wtk-img-card').toggleClass('selected',$(this).prop('checked'));
+$(document).on('change','.tkmo-img-cb',function(){
+    $(this).closest('.tkmo-img-card').toggleClass('selected',$(this).prop('checked'));
     updateSelCount();
 });
 $('#js-sel-all').on('change',function(){
     var v=$(this).prop('checked');
-    $('.wtk-img-cb').prop('checked',v);
-    $('.wtk-img-card').toggleClass('selected',v);
+    $('.tkmo-img-cb').prop('checked',v);
+    $('.tkmo-img-card').toggleClass('selected',v);
     updateSelCount();
 });
 
 function updateSelCount(){
-    var n=$('.wtk-img-cb:checked').length;
+    var n=$('.tkmo-img-cb:checked').length;
     $('#js-del-sel').prop('disabled',n===0).text('🗑 Delete Selected'+(n>0?' ('+n+')':''));
     $('#js-sel-count').text(n>0?n+' selected':'');
 }
 
 $('#js-del-sel').on('click',function(){
     var ids=[];
-    $('.wtk-img-cb:checked').each(function(){ids.push($(this).data('id'));});
+    $('.tkmo-img-cb:checked').each(function(){ids.push($(this).data('id'));});
     if(!ids.length)return;
     if(!confirm('Delete '+ids.length+' selected image(s)?\n\n⚠️ This cannot be undone!'))return;
     doDelete(ids);
@@ -344,21 +344,21 @@ function doDelete(ids){
     $msg.text('⏳ Deleting…').css('color','#64748b');
     $('#js-del-sel,#js-del-all').prop('disabled',true);
 
-    $.post(ajax,{action:'wtk_delete_unused',nonce:nonce,ids:ids},function(res){
+    $.post(ajax,{action:'tkmo_delete_unused',nonce:nonce,ids:ids},function(res){
         $('#js-del-sel,#js-del-all').prop('disabled',false);
         if(!res||!res.success){$msg.text('❌ Delete failed.').css('color','red');return;}
         var d=res.data;
         $msg.text('✅ Deleted '+d.deleted+' image'+(d.deleted!==1?'s':'')+(d.failed>0?' ('+d.failed+' failed)':'')).css('color','#15803d');
 
         // Remove from grid
-        d.ids.forEach(function(id){ $('.wtk-img-card[data-id="'+id+'"]').fadeOut(300,function(){$(this).remove();}); });
+        d.ids.forEach(function(id){ $('.tkmo-img-card[data-id="'+id+'"]').fadeOut(300,function(){$(this).remove();}); });
         unusedImages=unusedImages.filter(function(img){return d.ids.indexOf(img.id)===-1;});
         $('#js-unused-count-badge').text(unusedImages.length+' found');
         updateSelCount();
 
         if(unusedImages.length===0){
             setTimeout(function(){
-                $('#js-unused-grid').html('<div class="wtk-no-unused">✅ All unused images deleted!</div>');
+                $('#js-unused-grid').html('<div class="tkmo-no-unused">✅ All unused images deleted!</div>');
                 $('#js-unused-info').html('');
                 $('#js-unused-actions').hide();
                 $('#js-unused-count-badge').text('Clean ✓').removeClass('orange red').addClass('green');
@@ -378,7 +378,7 @@ $('#js-quality').on('input',function(){ $('#js-q-display').text(this.value+'%');
 $('#js-settings-form').on('submit',function(e){
     e.preventDefault();
     var $btn=$(this).find('[type=submit]').prop('disabled',true).text('Saving…');
-    var data={action:'wtk_save_settings',nonce:nonce};
+    var data={action:'tkmo_save_settings',nonce:nonce};
     $(this).find('input').each(function(){
         if($(this).attr('type')==='checkbox') data[$(this).attr('name')]=this.checked?1:0;
         else data[$(this).attr('name')]=$(this).val();
@@ -400,7 +400,7 @@ $('#js-settings-form').on('submit',function(e){
 $('#js-clear-log').on('click',function(){
     if(!confirm('Clear the entire optimization log?'))return;
     var $btn=$(this).prop('disabled',true).text('Clearing…');
-    $.post(ajax,{action:'wtk_clear_log',nonce:nonce},function(res){
+    $.post(ajax,{action:'tkmo_clear_log',nonce:nonce},function(res){
         $btn.prop('disabled',false).text('🗑 Clear');
         if(res&&res.success) location.reload();
     }).fail(function(){ $btn.prop('disabled',false).text('🗑 Clear'); });

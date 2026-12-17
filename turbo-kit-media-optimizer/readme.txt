@@ -1,4 +1,4 @@
-=== WP Turbo Kit — Media Optimizer ===
+=== Turbo Kit Media Optimizer ===
 Contributors:       saifadvertidea
 Tags:               webp, image optimization, compress images, media optimizer, convert images
 Requires at least:  5.8
@@ -12,7 +12,7 @@ Convert images to WebP, compress them under a target size, bulk optimize your li
 
 == Description ==
 
-**WP Turbo Kit — Media Optimizer** is a free image optimization plugin for WordPress. It converts your images to WebP format, compresses them to your target file size, and includes an unused image finder to clean up your media library.
+**Turbo Kit Media Optimizer** is a free image optimization plugin for WordPress. It converts your images to WebP format, compresses them to your target file size, and includes an unused image finder to clean up your media library.
 
 = ✨ Key Features =
 
@@ -42,7 +42,7 @@ Convert images to WebP, compress them under a target size, bulk optimize your li
 
 == Installation ==
 
-1. Upload the `wp-turbo-kit` folder to `/wp-content/plugins/`
+1. Upload the `turbo-kit-media-optimizer` folder to `/wp-content/plugins/`
 2. Activate the plugin through the **Plugins** menu in WordPress
 3. The setup wizard will launch automatically — follow the 3 steps
 4. Go to **⚡ Turbo Kit** in the admin menu to access the dashboard
@@ -78,6 +78,7 @@ Yes. The plugin processes images on your server without any downtime. The bulk o
 == Changelog ==
 
 = 1.1.0 =
+* Renamed from "WP Turbo Kit" to "Turbo Kit Media Optimizer"; settings carry over from the older build
 * Removed the built-in GitHub updater; updates now come from WordPress.org
 * Admin screen no longer loads Google Fonts
 * Escaped all admin output and secured the "Re-run Setup" link with a nonce
