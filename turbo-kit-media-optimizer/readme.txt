@@ -1,5 +1,5 @@
 === Turbo Kit Media Optimizer ===
-Contributors:       saifadvertidea
+Contributors:       safi3487
 Tags:               webp, image optimization, compress images, media optimizer, convert images
 Requires at least:  5.8
 Tested up to:       7.2
