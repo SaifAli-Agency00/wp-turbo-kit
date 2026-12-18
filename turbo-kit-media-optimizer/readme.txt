@@ -1,18 +1,18 @@
-=== WP Turbo Kit — Media Optimizer ===
-Contributors:       saifadvertidea
+=== Turbo Kit Media Optimizer ===
+Contributors:       safi3487
 Tags:               webp, image optimization, compress images, media optimizer, convert images
 Requires at least:  5.8
-Tested up to:       6.7
+Tested up to:       7.2
 Requires PHP:       7.4
-Stable tag:         1.0.0
+Stable tag:         1.1.0
 License:            GPLv2 or later
 License URI:        https://www.gnu.org/licenses/gpl-2.0.html
 
-Automatically convert images to WebP, compress them under your target size, find & delete unused images — with a beautiful animated dashboard.
+Convert images to WebP, compress them under a target size, bulk optimize your library and find unused images. Runs on your own server.
 
 == Description ==
 
-**WP Turbo Kit — Media Optimizer** is a premium-quality, free image optimization plugin for WordPress. It converts your images to WebP format, compresses them to your target file size, and includes an unused image finder to clean up your media library.
+**Turbo Kit Media Optimizer** is a free image optimization plugin for WordPress. It converts your images to WebP format, compresses them to your target file size, and includes an unused image finder to clean up your media library.
 
 = ✨ Key Features =
 
@@ -22,7 +22,7 @@ Automatically convert images to WebP, compress them under your target size, find
 * **Thumbnail Conversion** — All registered WordPress image sizes are converted too
 * **Unused Image Finder** — Scans posts, pages, widgets, ACF fields, WooCommerce galleries and more to find truly unused images
 * **Setup Wizard** — On first install, a beautiful animated wizard checks your server and guides you through setup
-* **Premium Dashboard** — Animated stat cards, dark terminal-style logs, real-time updates
+* **Clear Dashboard** — Stat cards, activity log and real-time progress
 * **Keep Originals Option** — Optionally keep your original JPG/PNG files alongside WebP versions
 * **Reset & Re-optimize** — Reset optimization status and re-process any or all images
 
@@ -35,13 +35,14 @@ Automatically convert images to WebP, compress them under your target size, find
 
 = 🔒 Privacy & Safety =
 
-* No data is sent to external servers
-* All processing happens on your own server
+* No data is sent to external servers and no external files are loaded
+* All processing happens on your own server with Imagick or GD
 * No tracking, no analytics, no phone home
+* Deleting the plugin removes its settings, log table and status data (converted images stay in your Media Library)
 
 == Installation ==
 
-1. Upload the `wp-turbo-kit` folder to `/wp-content/plugins/`
+1. Upload the `turbo-kit-media-optimizer` folder to `/wp-content/plugins/`
 2. Activate the plugin through the **Plugins** menu in WordPress
 3. The setup wizard will launch automatically — follow the 3 steps
 4. Go to **⚡ Turbo Kit** in the admin menu to access the dashboard
@@ -58,7 +59,7 @@ No — existing images need to be processed using the Bulk Optimizer tool in the
 The setup wizard will detect this and warn you. You can still install the plugin — once you enable the library from your hosting panel, it will work.
 
 = Is the original file deleted? =
-Only if you turn off the "Keep Originals" setting. By default, original files are kept.
+Only if you turn off the "Keep Originals" setting. By default, original files are kept. Turn it off only if your posts don't link to the old JPG/PNG files directly, because those links will break once the originals are deleted.
 
 = Can I undo the optimization? =
 You can use the "Reset All" button to clear the optimization status, but the original files are only recoverable if you had "Keep Originals" enabled.
@@ -76,6 +77,14 @@ Yes. The plugin processes images on your server without any downtime. The bulk o
 
 == Changelog ==
 
+= 1.1.0 =
+* Renamed from "WP Turbo Kit" to "Turbo Kit Media Optimizer"; settings carry over from the older build
+* Removed the built-in GitHub updater; updates now come from WordPress.org
+* Admin screen no longer loads Google Fonts
+* Escaped all admin output and secured the "Re-run Setup" link with a nonce
+* Added uninstall cleanup
+* Uses dbDelta for the log table and wp_delete_file for file removal
+
 = 1.0.0 =
 * Initial release
 * Auto WebP conversion on upload
@@ -85,6 +94,9 @@ Yes. The plugin processes images on your server without any downtime. The bulk o
 * Premium dashboard UI
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Security hardening and WordPress.org readiness. No settings change.
 
 = 1.0.0 =
 Initial release. No upgrade steps required.

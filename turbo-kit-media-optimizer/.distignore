@@ -1,0 +1,6 @@
+.git
+.github
+.gitignore
+.distignore
+SETUP.md
+build-zip.sh

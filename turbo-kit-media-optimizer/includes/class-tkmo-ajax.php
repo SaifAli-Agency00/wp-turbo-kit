@@ -1,17 +1,17 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WTK_Ajax {
+class TKMO_Ajax {
 
     public static function register() {
         $actions = [
-            'wtk_bulk'         => 'bulk',
-            'wtk_scan_unused'  => 'scan_unused',
-            'wtk_delete_unused'=> 'delete_unused',
-            'wtk_save_settings'=> 'save_settings',
-            'wtk_clear_log'    => 'clear_log',
-            'wtk_get_stats'    => 'get_stats',
-            'wtk_wizard_save'  => 'wizard_save',
+            'tkmo_bulk'         => 'bulk',
+            'tkmo_scan_unused'  => 'scan_unused',
+            'tkmo_delete_unused'=> 'delete_unused',
+            'tkmo_save_settings'=> 'save_settings',
+            'tkmo_clear_log'    => 'clear_log',
+            'tkmo_get_stats'    => 'get_stats',
+            'tkmo_wizard_save'  => 'wizard_save',
         ];
         foreach ($actions as $action => $method) {
             add_action("wp_ajax_{$action}", [__CLASS__, $method]);
@@ -19,8 +19,19 @@ class WTK_Ajax {
     }
 
     private static function check() {
-        check_ajax_referer('wtk_nonce','nonce');
+        check_ajax_referer('tkmo_nonce','nonce');
         if (!current_user_can('manage_options')) wp_die('Unauthorized',403);
+    }
+
+    /* Read POST values only after check() has verified the nonce. */
+    private static function post_int( $key, $default ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in self::check().
+        return isset( $_POST[ $key ] ) ? (int) sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : (int) $default;
+    }
+
+    private static function post_flag( $key ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in self::check().
+        return ! empty( $_POST[ $key ] ) ? 1 : 0;
     }
 
     /* ── Bulk process 5 images ────────────────────────────────────── */
@@ -30,7 +41,7 @@ class WTK_Ajax {
 
         $ids = $wpdb->get_col(
             "SELECT p.ID FROM {$wpdb->posts} p
-             LEFT JOIN {$wpdb->postmeta} m ON p.ID=m.post_id AND m.meta_key='_wtk_done'
+             LEFT JOIN {$wpdb->postmeta} m ON p.ID=m.post_id AND m.meta_key='_tkmo_done'
              WHERE p.post_type='attachment' AND p.post_status='inherit'
                AND p.post_mime_type IN('image/jpeg','image/png','image/bmp','image/tiff')
                AND m.meta_id IS NULL
@@ -39,12 +50,12 @@ class WTK_Ajax {
 
         $results = [];
         foreach ($ids as $id) {
-            $r = WTK_Converter::process_one((int)$id);
+            $r = TKMO_Converter::process_one((int)$id);
             $results[] = [
                 'id'   => $id,
                 'ok'   => $r['ok'],
                 'msg'  => $r['ok']
-                    ? '✅ Saved '.WTK_Core::fmt_bytes(max(0,$r['saving'])).' ('.($r['saving_pct']??0).'%)'
+                    ? '✅ Saved '.TKMO_Core::fmt_bytes(max(0,$r['saving'])).' ('.($r['saving_pct']??0).'%)'
                     : '⚠ '.($r['error']??'Skipped'),
                 'file' => isset($r['new_path']) ? basename($r['new_path']) : '',
             ];
@@ -52,13 +63,13 @@ class WTK_Ajax {
 
         $remaining = (int)$wpdb->get_var(
             "SELECT COUNT(*) FROM {$wpdb->posts} p
-             LEFT JOIN {$wpdb->postmeta} m ON p.ID=m.post_id AND m.meta_key='_wtk_done'
+             LEFT JOIN {$wpdb->postmeta} m ON p.ID=m.post_id AND m.meta_key='_tkmo_done'
              WHERE p.post_type='attachment' AND p.post_status='inherit'
                AND p.post_mime_type IN('image/jpeg','image/png','image/bmp','image/tiff')
                AND m.meta_id IS NULL"
         );
 
-        wp_send_json_success(['results'=>$results,'remaining'=>$remaining,'stats'=>WTK_Core::get_stats()]);
+        wp_send_json_success(['results'=>$results,'remaining'=>$remaining,'stats'=>TKMO_Core::get_stats()]);
     }
 
     /* ── Scan unused images ───────────────────────────────────────── */
@@ -120,7 +131,7 @@ class WTK_Ajax {
                 'id'    => $id,
                 'file'  => basename($file),
                 'thumb' => wp_get_attachment_image_url($id,'thumbnail') ?: wp_get_attachment_url($id),
-                'size'  => WTK_Core::fmt_bytes($sz),
+                'size'  => TKMO_Core::fmt_bytes($sz),
                 'date'  => get_the_date('M j, Y',$id),
             ];
         }
@@ -128,14 +139,15 @@ class WTK_Ajax {
         wp_send_json_success([
             'images' => $images,
             'count'  => count($images),
-            'size'   => WTK_Core::fmt_bytes($total),
+            'size'   => TKMO_Core::fmt_bytes($total),
         ]);
     }
 
     /* ── Delete unused ────────────────────────────────────────────── */
     public static function delete_unused() {
         self::check();
-        $ids  = isset($_POST['ids']) ? array_map('intval',(array)$_POST['ids']) : [];
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in self::check(); values cast to int.
+        $ids  = isset($_POST['ids']) ? array_map('absint',(array) wp_unslash($_POST['ids'])) : [];
         $del  = []; $fail = [];
         foreach ($ids as $id) {
             if ($id>0 && wp_delete_attachment($id,true)) $del[]=$id;
@@ -148,14 +160,14 @@ class WTK_Ajax {
     public static function save_settings() {
         self::check();
         $new = [
-            'auto_webp'      => !empty($_POST['auto_webp'])      ? 1:0,
-            'quality'        => min(95,max(30,(int)($_POST['quality']??82))),
-            'max_kb'         => min(500,max(10,(int)($_POST['max_kb']??100))),
-            'keep_original'  => !empty($_POST['keep_original'])  ? 1:0,
-            'convert_thumbs' => !empty($_POST['convert_thumbs']) ? 1:0,
-            'skip_small'     => min(100,max(0,(int)($_POST['skip_small']??10))),
+            'auto_webp'      => self::post_flag('auto_webp'),
+            'quality'        => min(95,max(30,self::post_int('quality',82))),
+            'max_kb'         => min(500,max(10,self::post_int('max_kb',100))),
+            'keep_original'  => self::post_flag('keep_original'),
+            'convert_thumbs' => self::post_flag('convert_thumbs'),
+            'skip_small'     => min(100,max(0,self::post_int('skip_small',10))),
         ];
-        update_option('wtk_settings',$new);
+        update_option('tkmo_settings',$new);
         wp_send_json_success(['settings'=>$new,'msg'=>'Settings saved!']);
     }
 
@@ -163,39 +175,39 @@ class WTK_Ajax {
     public static function clear_log() {
         self::check();
         global $wpdb;
-        $wpdb->query("TRUNCATE TABLE {$wpdb->prefix}wtk_log");
+        $wpdb->query("TRUNCATE TABLE {$wpdb->prefix}tkmo_log");
         wp_send_json_success();
     }
 
     /* ── Get live stats ───────────────────────────────────────────── */
     public static function get_stats() {
         self::check();
-        wp_send_json_success(WTK_Core::get_stats());
+        wp_send_json_success(TKMO_Core::get_stats());
     }
 
     /* ── Wizard save ──────────────────────────────────────────────── */
     public static function wizard_save() {
         self::check();
         $new = [
-            'quality'       => min(95,max(30,(int)($_POST['quality']??82))),
-            'max_kb'        => min(500,max(10,(int)($_POST['max_kb']??100))),
-            'keep_original' => !empty($_POST['keep_original']) ? 1:0,
-            'auto_webp'     => !empty($_POST['auto_webp'])     ? 1:0,
+            'quality'       => min(95,max(30,self::post_int('quality',82))),
+            'max_kb'        => min(500,max(10,self::post_int('max_kb',100))),
+            'keep_original' => self::post_flag('keep_original'),
+            'auto_webp'     => self::post_flag('auto_webp'),
             'convert_thumbs'=> 1,
             'skip_small'    => 10,
         ];
-        update_option('wtk_settings',$new);
-        update_option('wtk_wizard_done',1);
-        wp_send_json_success(['redirect'=> admin_url('admin.php?page=wp-turbo-kit')]);
+        update_option('tkmo_settings',$new);
+        update_option('tkmo_wizard_done',1);
+        wp_send_json_success(['redirect'=> admin_url('admin.php?page=turbo-kit-media-optimizer')]);
     }
 }
 
 // Extra: reset bulk meta so all images can be re-processed
-add_action('wp_ajax_wtk_reset_bulk', function(){
-    check_ajax_referer('wtk_nonce','nonce');
+add_action('wp_ajax_tkmo_reset_bulk', function(){
+    check_ajax_referer('tkmo_nonce','nonce');
     if (!current_user_can('manage_options')) wp_die();
     global $wpdb;
-    $wpdb->query("DELETE FROM {$wpdb->postmeta} WHERE meta_key='_wtk_done'");
-    $wpdb->query("DELETE FROM {$wpdb->postmeta} WHERE meta_key='_wtk_saved'");
+    $wpdb->query("DELETE FROM {$wpdb->postmeta} WHERE meta_key='_tkmo_done'");
+    $wpdb->query("DELETE FROM {$wpdb->postmeta} WHERE meta_key='_tkmo_saved'");
     wp_send_json_success();
 });

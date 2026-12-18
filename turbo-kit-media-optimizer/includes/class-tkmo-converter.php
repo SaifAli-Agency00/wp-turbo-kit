@@ -1,7 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WTK_Converter {
+class TKMO_Converter {
 
     /* ── Main convert function ────────────────────────────────────── */
     public static function convert( $path ) {
@@ -13,7 +13,7 @@ class WTK_Converter {
         $skip = ['svg','gif','ico','bmp']; // skip these
         if ( in_array($ext,$skip) ) return ['ok'=>false,'error'=>'Skipped type'];
 
-        $s       = WTK_Core::get();
+        $s       = TKMO_Core::get();
         $quality = (int)($s['quality'] ?? 82);
         $max     = (int)($s['max_kb']  ?? 100) * 1024;
         $orig    = filesize($path);
@@ -37,13 +37,13 @@ class WTK_Converter {
 
         // If WebP ended up larger — discard it
         if ($new >= $orig) {
-            @unlink($out);
+            wp_delete_file($out);
             return ['ok'=>false,'error'=>'WebP larger than original'];
         }
 
         // Delete original if not keeping
         if ( empty($s['keep_original']) && $out !== $path ) {
-            @unlink($path);
+            wp_delete_file($path);
         }
 
         return [
@@ -73,7 +73,7 @@ class WTK_Converter {
                 $q -= 5;
             } while ($q >= 30);
 
-            $ok = (bool) file_put_contents($dest,$blob);
+            $ok = (bool) file_put_contents($dest,$blob); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writes into uploads dir during image processing.
             $im->destroy();
             return $ok;
         } catch (Exception $e) { return false; }
@@ -112,7 +112,7 @@ class WTK_Converter {
         } while ($q>=30);
 
         imagedestroy($im);
-        return $blob ? (bool)file_put_contents($dest,$blob) : false;
+        return $blob ? (bool)file_put_contents($dest,$blob) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writes into uploads dir during image processing.
     }
 
     /* ── On Upload hook ───────────────────────────────────────────── */
@@ -128,7 +128,7 @@ class WTK_Converter {
         if (!$r['ok']) return $meta;
 
         // Convert thumbnail sizes
-        $s = WTK_Core::get();
+        $s = TKMO_Core::get();
         if (!empty($s['convert_thumbs']) && !empty($meta['sizes'])) {
             $dir = dirname($file);
             foreach ($meta['sizes'] as $sz => $data) {
@@ -151,9 +151,9 @@ class WTK_Converter {
             wp_update_post(['ID'=>$id,'post_mime_type'=>'image/webp']);
         }
 
-        update_post_meta($id,'_wtk_done',1);
-        update_post_meta($id,'_wtk_saved',$r['saving']);
-        WTK_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
+        update_post_meta($id,'_tkmo_done',1);
+        update_post_meta($id,'_tkmo_saved',$r['saving']);
+        TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $meta;
     }
 
@@ -161,19 +161,19 @@ class WTK_Converter {
     public static function process_one($id) {
         $file = get_attached_file($id);
         if (!$file||!file_exists($file)) {
-            update_post_meta($id,'_wtk_done',1);
+            update_post_meta($id,'_tkmo_done',1);
             return ['ok'=>false,'error'=>'File not found on disk'];
         }
 
         $r = self::convert($file);
         if (!$r['ok']) {
-            update_post_meta($id,'_wtk_done',1);
+            update_post_meta($id,'_tkmo_done',1);
             return $r;
         }
 
         // Update meta + thumbnails
         $meta = wp_get_attachment_metadata($id);
-        $s    = WTK_Core::get();
+        $s    = TKMO_Core::get();
         if (!empty($s['convert_thumbs'])&&!empty($meta['sizes'])) {
             $dir = dirname($file);
             foreach ($meta['sizes'] as $sz => $data) {
@@ -194,9 +194,9 @@ class WTK_Converter {
             wp_update_post(['ID'=>$id,'post_mime_type'=>'image/webp']);
         }
 
-        update_post_meta($id,'_wtk_done',1);
-        update_post_meta($id,'_wtk_saved',$r['saving']);
-        WTK_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
+        update_post_meta($id,'_tkmo_done',1);
+        update_post_meta($id,'_tkmo_saved',$r['saving']);
+        TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $r;
     }
 }
