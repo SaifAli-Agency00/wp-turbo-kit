@@ -22,7 +22,7 @@ class TKMO_Converter {
         $skip_kb = (int)($s['skip_small'] ?? 10) * 1024;
         if ($orig < $skip_kb) return ['ok'=>false,'error'=>'File too small, skipped'];
 
-        $out = preg_replace( '/\.'.preg_quote($ext,'/').'$/i', '.webp', $path );
+        $out = self::unique_dest( preg_replace( '/\.'.preg_quote($ext,'/').'$/i', '.webp', $path ) );
 
         // Try Imagick → GD
         $ok = false;
@@ -56,6 +56,40 @@ class TKMO_Converter {
         ];
     }
 
+    /**
+     * Pick a WebP path that no other file uses yet.
+     *
+     * If "photo.webp" already exists (for example it belongs to another
+     * attachment), a free name such as "photo-1.webp" is used instead, so
+     * an existing file is never overwritten or later deleted.
+     */
+    private static function unique_dest( $dest ) {
+        if ( ! file_exists( $dest ) ) {
+            return $dest;
+        }
+        $dir = dirname( $dest );
+        return trailingslashit( $dir ) . wp_unique_filename( $dir, basename( $dest ) );
+    }
+
+    /* ── Write the WebP data, refusing to replace a file that exists ── */
+    private static function write_new_file( $dest, $blob ) {
+        if ( '' === $blob || file_exists( $dest ) ) {
+            return false;
+        }
+        // 'x' mode creates the file and fails if it already exists.
+        $fh = @fopen( $dest, 'xb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged -- exclusive create inside the uploads dir; fails safely if the file exists.
+        if ( ! $fh ) {
+            return false;
+        }
+        $written = fwrite( $fh, $blob ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- writes the new WebP file created above.
+        fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the handle opened above.
+        if ( strlen( $blob ) !== $written ) {
+            wp_delete_file( $dest );
+            return false;
+        }
+        return true;
+    }
+
     /* ── Imagick ──────────────────────────────────────────────────── */
     private static function via_imagick($src,$dest,$quality,$max) {
         try {
@@ -73,7 +107,7 @@ class TKMO_Converter {
                 $q -= 5;
             } while ($q >= 30);
 
-            $ok = (bool) file_put_contents($dest,$blob); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writes into uploads dir during image processing.
+            $ok = self::write_new_file($dest,$blob);
             $im->destroy();
             return $ok;
         } catch (Exception $e) { return false; }
@@ -112,7 +146,7 @@ class TKMO_Converter {
         } while ($q>=30);
 
         imagedestroy($im);
-        return $blob ? (bool)file_put_contents($dest,$blob) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- writes into uploads dir during image processing.
+        return $blob ? self::write_new_file($dest,$blob) : false;
     }
 
     /* ── On Upload hook ───────────────────────────────────────────── */
@@ -153,6 +187,8 @@ class TKMO_Converter {
 
         update_post_meta($id,'_tkmo_done',1);
         update_post_meta($id,'_tkmo_saved',$r['saving']);
+        // Remember the original file name so the unused image finder still matches old links to it.
+        if ($r['new_path'] !== $file) update_post_meta($id,'_tkmo_source_file',basename($file));
         TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $meta;
     }
@@ -196,6 +232,8 @@ class TKMO_Converter {
 
         update_post_meta($id,'_tkmo_done',1);
         update_post_meta($id,'_tkmo_saved',$r['saving']);
+        // Remember the original file name so the unused image finder still matches old links to it.
+        if ($r['new_path'] !== $file) update_post_meta($id,'_tkmo_source_file',basename($file));
         TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $r;
     }

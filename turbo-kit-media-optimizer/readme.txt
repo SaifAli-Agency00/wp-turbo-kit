@@ -4,7 +4,7 @@ Tags:               webp, image optimization, compress images, media optimizer, 
 Requires at least:  5.8
 Tested up to:       7.2
 Requires PHP:       7.4
-Stable tag:         1.1.0
+Stable tag:         1.1.1
 License:            GPLv2 or later
 License URI:        https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ Convert images to WebP, compress them under a target size, bulk optimize your li
 * **Bulk Optimizer** — Convert your entire existing media library with a real-time progress bar
 * **Smart Compression** — Iteratively reduces quality until your target file size is hit (default 100KB)
 * **Thumbnail Conversion** — All registered WordPress image sizes are converted too
-* **Unused Image Finder** — Scans posts, pages, widgets, ACF fields, WooCommerce galleries and more to find truly unused images
+* **Unused Image Finder** — Checks post content, post meta (including serialized and JSON data from page builders and ACF), term meta, options, theme mods, widgets and profile images. An image is listed only when neither its ID nor any of its file names is found, and the list is checked again on the server before anything is deleted
 * **Setup Wizard** — On first install, a beautiful animated wizard checks your server and guides you through setup
 * **Clear Dashboard** — Stat cards, activity log and real-time progress
 * **Keep Originals Option** — Optionally keep your original JPG/PNG files alongside WebP versions
@@ -77,6 +77,11 @@ Yes. The plugin processes images on your server without any downtime. The bulk o
 
 == Changelog ==
 
+= 1.1.1 =
+* WebP files never overwrite an existing file; a free file name is used instead
+* Unused image finder now also checks options, theme mods, widgets, term meta and serialized or JSON data, and re-checks each image on the server before deleting
+* New tkmo_attachment_in_use filter to protect images from the unused list
+
 = 1.1.0 =
 * Renamed from "WP Turbo Kit" to "Turbo Kit Media Optimizer"; settings carry over from the older build
 * Removed the built-in GitHub updater; updates now come from WordPress.org
@@ -94,6 +99,9 @@ Yes. The plugin processes images on your server without any downtime. The bulk o
 * Premium dashboard UI
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Safer WebP file names and a more careful unused image finder.
 
 = 1.1.0 =
 Security hardening and WordPress.org readiness. No settings change.

@@ -18,5 +18,5 @@ wp_clear_scheduled_hook( 'tkmo_cleanup' );
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tkmo_log" );
-$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ('_tkmo_done','_tkmo_saved')" );
+$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ('_tkmo_done','_tkmo_saved','_tkmo_source_file')" );
 // phpcs:enable

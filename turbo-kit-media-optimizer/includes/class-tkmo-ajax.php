@@ -75,51 +75,7 @@ class TKMO_Ajax {
     /* ── Scan unused images ───────────────────────────────────────── */
     public static function scan_unused() {
         self::check();
-        global $wpdb;
-
-        // All image attachment IDs
-        $all = $wpdb->get_col(
-            "SELECT ID FROM {$wpdb->posts}
-             WHERE post_type='attachment' AND post_status='inherit'
-               AND post_mime_type LIKE 'image/%'"
-        );
-        if (empty($all)) { wp_send_json_success(['images'=>[],'count'=>0,'size'=>'0 KB']); return; }
-
-        $used = [];
-
-        // 1. Featured images
-        $fids = $wpdb->get_col("SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key='_thumbnail_id' AND meta_value!=''");
-        foreach ($fids as $id) $used[]=(int)$id;
-
-        // 2. Directly attached (post_parent > 0)
-        $aids = $wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type='attachment' AND post_parent>0 AND post_mime_type LIKE 'image/%'");
-        foreach ($aids as $id) $used[]=(int)$id;
-
-        // 3. Referenced in post_content
-        $contents = $wpdb->get_col("SELECT post_content FROM {$wpdb->posts} WHERE post_status NOT IN('trash','auto-draft') AND post_content!=''");
-        foreach ($contents as $content) {
-            preg_match_all('/wp-image-(\d+)/',$content,$m);
-            foreach ($m[1] as $id) $used[]=(int)$id;
-            if (strpos($content,'/wp-content/uploads/')!==false) {
-                foreach ($all as $id) {
-                    $url = wp_get_attachment_url($id);
-                    if ($url && strpos($content,basename($url))!==false) $used[]=(int)$id;
-                }
-            }
-        }
-
-        // 4. Postmeta numeric references (ACF, Elementor, etc.)
-        $mvals = $wpdb->get_col("SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_value REGEXP '^[0-9]+(,[0-9]+)*$' AND meta_value!=''");
-        foreach ($mvals as $v) {
-            foreach (explode(',',$v) as $id) if(is_numeric($id)&&(int)$id>0) $used[]=(int)$id;
-        }
-
-        // 5. WooCommerce gallery
-        $wcg = $wpdb->get_col("SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key='_product_image_gallery' AND meta_value!=''");
-        foreach ($wcg as $v) foreach(explode(',',$v)as $id) if(is_numeric($id)) $used[]=(int)$id;
-
-        $used   = array_unique(array_map('intval',$used));
-        $unused = array_diff(array_map('intval',$all),$used);
+        $unused = TKMO_Scanner::find_unused();
 
         $images = []; $total = 0;
         foreach ($unused as $id) {
@@ -148,6 +104,8 @@ class TKMO_Ajax {
         self::check();
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in self::check(); values cast to int.
         $ids  = isset($_POST['ids']) ? array_map('absint',(array) wp_unslash($_POST['ids'])) : [];
+        // Check again on the server: only delete images the scanner still finds unused.
+        $ids  = array_values(array_intersect($ids, TKMO_Scanner::find_unused()));
         $del  = []; $fail = [];
         foreach ($ids as $id) {
             if ($id>0 && wp_delete_attachment($id,true)) $del[]=$id;
