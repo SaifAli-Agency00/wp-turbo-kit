@@ -4,7 +4,7 @@ Tags:               webp, image optimization, compress images, media optimizer, 
 Requires at least:  5.8
 Tested up to:       7.2
 Requires PHP:       7.4
-Stable tag:         1.1.1
+Stable tag:         1.1.2
 License:            GPLv2 or later
 License URI:        https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -76,6 +76,9 @@ Yes. The plugin processes images on your server without any downtime. The bulk o
 5. Settings panel with toggle switches
 
 == Changelog ==
+
+= 1.1.2 =
+* Author details updated
 
 = 1.1.1 =
 * WebP files never overwrite an existing file; a free file name is used instead
