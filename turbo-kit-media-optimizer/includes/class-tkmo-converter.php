@@ -1,7 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WTK_Converter {
+class TKMO_Converter {
 
     /* ── Main convert function ────────────────────────────────────── */
     public static function convert( $path ) {
@@ -13,7 +13,7 @@ class WTK_Converter {
         $skip = ['svg','gif','ico','bmp']; // skip these
         if ( in_array($ext,$skip) ) return ['ok'=>false,'error'=>'Skipped type'];
 
-        $s       = WTK_Core::get();
+        $s       = TKMO_Core::get();
         $quality = (int)($s['quality'] ?? 82);
         $max     = (int)($s['max_kb']  ?? 100) * 1024;
         $orig    = filesize($path);
@@ -22,7 +22,7 @@ class WTK_Converter {
         $skip_kb = (int)($s['skip_small'] ?? 10) * 1024;
         if ($orig < $skip_kb) return ['ok'=>false,'error'=>'File too small, skipped'];
 
-        $out = preg_replace( '/\.'.preg_quote($ext,'/').'$/i', '.webp', $path );
+        $out = self::unique_dest( preg_replace( '/\.'.preg_quote($ext,'/').'$/i', '.webp', $path ) );
 
         // Try Imagick → GD
         $ok = false;
@@ -37,13 +37,13 @@ class WTK_Converter {
 
         // If WebP ended up larger — discard it
         if ($new >= $orig) {
-            @unlink($out);
+            wp_delete_file($out);
             return ['ok'=>false,'error'=>'WebP larger than original'];
         }
 
         // Delete original if not keeping
         if ( empty($s['keep_original']) && $out !== $path ) {
-            @unlink($path);
+            wp_delete_file($path);
         }
 
         return [
@@ -54,6 +54,40 @@ class WTK_Converter {
             'saving'    => $orig - $new,
             'saving_pct'=> round(($orig-$new)/$orig*100,1),
         ];
+    }
+
+    /**
+     * Pick a WebP path that no other file uses yet.
+     *
+     * If "photo.webp" already exists (for example it belongs to another
+     * attachment), a free name such as "photo-1.webp" is used instead, so
+     * an existing file is never overwritten or later deleted.
+     */
+    private static function unique_dest( $dest ) {
+        if ( ! file_exists( $dest ) ) {
+            return $dest;
+        }
+        $dir = dirname( $dest );
+        return trailingslashit( $dir ) . wp_unique_filename( $dir, basename( $dest ) );
+    }
+
+    /* ── Write the WebP data, refusing to replace a file that exists ── */
+    private static function write_new_file( $dest, $blob ) {
+        if ( '' === $blob || file_exists( $dest ) ) {
+            return false;
+        }
+        // 'x' mode creates the file and fails if it already exists.
+        $fh = @fopen( $dest, 'xb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged -- exclusive create inside the uploads dir; fails safely if the file exists.
+        if ( ! $fh ) {
+            return false;
+        }
+        $written = fwrite( $fh, $blob ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- writes the new WebP file created above.
+        fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the handle opened above.
+        if ( strlen( $blob ) !== $written ) {
+            wp_delete_file( $dest );
+            return false;
+        }
+        return true;
     }
 
     /* ── Imagick ──────────────────────────────────────────────────── */
@@ -73,7 +107,7 @@ class WTK_Converter {
                 $q -= 5;
             } while ($q >= 30);
 
-            $ok = (bool) file_put_contents($dest,$blob);
+            $ok = self::write_new_file($dest,$blob);
             $im->destroy();
             return $ok;
         } catch (Exception $e) { return false; }
@@ -112,7 +146,7 @@ class WTK_Converter {
         } while ($q>=30);
 
         imagedestroy($im);
-        return $blob ? (bool)file_put_contents($dest,$blob) : false;
+        return $blob ? self::write_new_file($dest,$blob) : false;
     }
 
     /* ── On Upload hook ───────────────────────────────────────────── */
@@ -128,7 +162,7 @@ class WTK_Converter {
         if (!$r['ok']) return $meta;
 
         // Convert thumbnail sizes
-        $s = WTK_Core::get();
+        $s = TKMO_Core::get();
         if (!empty($s['convert_thumbs']) && !empty($meta['sizes'])) {
             $dir = dirname($file);
             foreach ($meta['sizes'] as $sz => $data) {
@@ -151,9 +185,11 @@ class WTK_Converter {
             wp_update_post(['ID'=>$id,'post_mime_type'=>'image/webp']);
         }
 
-        update_post_meta($id,'_wtk_done',1);
-        update_post_meta($id,'_wtk_saved',$r['saving']);
-        WTK_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
+        update_post_meta($id,'_tkmo_done',1);
+        update_post_meta($id,'_tkmo_saved',$r['saving']);
+        // Remember the original file name so the unused image finder still matches old links to it.
+        if ($r['new_path'] !== $file) update_post_meta($id,'_tkmo_source_file',basename($file));
+        TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $meta;
     }
 
@@ -161,19 +197,19 @@ class WTK_Converter {
     public static function process_one($id) {
         $file = get_attached_file($id);
         if (!$file||!file_exists($file)) {
-            update_post_meta($id,'_wtk_done',1);
+            update_post_meta($id,'_tkmo_done',1);
             return ['ok'=>false,'error'=>'File not found on disk'];
         }
 
         $r = self::convert($file);
         if (!$r['ok']) {
-            update_post_meta($id,'_wtk_done',1);
+            update_post_meta($id,'_tkmo_done',1);
             return $r;
         }
 
         // Update meta + thumbnails
         $meta = wp_get_attachment_metadata($id);
-        $s    = WTK_Core::get();
+        $s    = TKMO_Core::get();
         if (!empty($s['convert_thumbs'])&&!empty($meta['sizes'])) {
             $dir = dirname($file);
             foreach ($meta['sizes'] as $sz => $data) {
@@ -194,9 +230,11 @@ class WTK_Converter {
             wp_update_post(['ID'=>$id,'post_mime_type'=>'image/webp']);
         }
 
-        update_post_meta($id,'_wtk_done',1);
-        update_post_meta($id,'_wtk_saved',$r['saving']);
-        WTK_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
+        update_post_meta($id,'_tkmo_done',1);
+        update_post_meta($id,'_tkmo_saved',$r['saving']);
+        // Remember the original file name so the unused image finder still matches old links to it.
+        if ($r['new_path'] !== $file) update_post_meta($id,'_tkmo_source_file',basename($file));
+        TKMO_Core::log($id,basename($file),$r['orig_size'],$r['new_size']);
         return $r;
     }
 }
